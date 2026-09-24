@@ -33,13 +33,21 @@ files fetched.
 
 ## Run it
 
-Open `index.html` directly, or:
+ES modules need a real origin — `file://` will refuse them. Serve the folder:
 
 ```bash
-npx serve .
+npx --yes serve .
+# or
+python3 -m http.server 4173
 ```
 
-No build step.
+Then open the printed URL. No build step.
+
+## Tests
+
+```bash
+node --test tests/
+```
 
 ## Shortcuts
 
@@ -47,20 +55,25 @@ No build step.
 |-----|--------|
 | `Space` | play / stop |
 | `1`–`4` | select track |
-| `Q`–`M` (top row) | toggle steps 1–8 |
-| `1`–`8` (numpad style, second row in help) | see on-device legend |
+| `A` `S` `D` `F` `G` `H` `J` `K` | toggle steps 1–8 on selected track |
+| `Z` `X` `C` `V` `B` `N` `M` `,` | toggle steps 9–16 |
+| `Q` `W` `E` `R` | pattern slot A–D |
 | `←` `→` | tempo −/+ |
-| `A` / `S` | pattern slot prev / next |
+| `↑` `↓` | swing −/+ |
+
+With **REC** armed while playing, step keys stamp the *current playhead
+step* (live overdub) instead of a fixed column.
 
 ## Layout
 
 ```
-index.html      chassis + panel markup
-styles.css      plastic, bevels, LCD, silkscreen
-src/audio.js    voice synthesis + master bus
-src/sequencer.js  lookahead clock, step dispatch
-src/patterns.js load/save pattern slots
-src/ui.js       grid, transport, knobs, keys
+index.html       chassis + panel markup
+styles.css       plastic, bevels, LCD, silkscreen
+src/audio.js     voice synthesis + master bus
+src/sequencer.js lookahead clock, step dispatch, swing
+src/patterns.js  load/save pattern slots
+src/ui.js        grid, transport, knobs, keys
+tests/           node:test smoke for pure logic
 ```
 
 ## License
