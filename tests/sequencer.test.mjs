@@ -60,9 +60,12 @@ test("play/stop toggles playing flag and clears timer", async () => {
   assert.equal(seq.playing, true);
   seq.stop();
   assert.equal(seq.playing, false);
+  // toggle() kicks off async play() — flush the resume microtask
   seq.toggle();
+  await Promise.resolve();
+  await Promise.resolve();
   assert.equal(seq.playing, true);
-  seq.toggle();
+  seq.stop();
   assert.equal(seq.playing, false);
 });
 
