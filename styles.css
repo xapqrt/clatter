@@ -161,7 +161,12 @@ body {
   padding: 0;
 }
 
-.cell:nth-child(4n+1) { margin-left: 0; }
+/* downbeat cells sit in a slightly lighter well — reads as 4/4 bars
+   without needing beat numbers on a 16px faceplate */
+.cell:nth-child(4n+1) {
+  border-left-width: 2px;
+  border-left-color: #7a7670;
+}
 
 .cell.on {
   background: linear-gradient(180deg, var(--cell-on-hi) 0%, var(--cell-on) 100%);
