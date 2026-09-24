@@ -1,0 +1,12 @@
+{
+  "name": "clatter",
+  "version": "1.0.0",
+  "private": true,
+  "description": "16-step browser drum machine — synthesized voices, 1997 plastic chassis",
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 4173",
+    "test": "node --test tests/"
+  },
+  "license": "MIT"
+}
