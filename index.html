@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CLATTER — Rhythm Unit Model 16</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main class="desk">
+  <section class="unit" aria-label="CLATTER drum machine">
+    <header class="badge">
+      <span class="brand">CLATTER</span>
+      <span class="model">RHYTHM UNIT · MODEL 16</span>
+    </header>
+
+    <div class="lcd" id="lcd" aria-live="polite">
+      <div class="lcd-row">
+        <span id="lcd-status">STOP</span>
+        <span id="lcd-tempo">120.0 BPM</span>
+        <span id="lcd-swing">SWY 0%</span>
+        <span id="lcd-pattern">PTN A</span>
+      </div>
+      <div class="lcd-row lcd-steps" id="lcd-steps" aria-hidden="true"></div>
+    </div>
+
+    <div class="panel">
+      <div class="tracks" id="tracks" role="grid" aria-label="step grid"></div>
+
+      <div class="controls">
+        <div class="transport">
+          <button type="button" id="btn-play" class="btn btn-play">PLAY</button>
+          <button type="button" id="btn-stop" class="btn">STOP</button>
+          <button type="button" id="btn-rec" class="btn btn-rec" aria-pressed="false">REC</button>
+        </div>
+
+        <div class="knobs">
+          <label class="knob">
+            <span class="knob-label">TEMPO</span>
+            <input type="range" id="tempo" min="60" max="180" step="0.5" value="120">
+            <span class="knob-value" id="tempo-val">120.0</span>
+          </label>
+          <label class="knob">
+            <span class="knob-label">SWING</span>
+            <input type="range" id="swing" min="0" max="60" step="1" value="0">
+            <span class="knob-value" id="swing-val">0%</span>
+          </label>
+        </div>
+
+        <div class="slots">
+          <span class="knob-label">PATTERN</span>
+          <div class="slot-row" id="slots">
+            <button type="button" class="btn btn-slot is-on" data-slot="A">A</button>
+            <button type="button" class="btn btn-slot" data-slot="B">B</button>
+            <button type="button" class="btn btn-slot" data-slot="C">C</button>
+            <button type="button" class="btn btn-slot" data-slot="D">D</button>
+          </div>
+          <button type="button" id="btn-clear" class="btn btn-small">CLEAR</button>
+          <button type="button" id="btn-copy" class="btn btn-small">COPY→</button>
+        </div>
+      </div>
+    </div>
+
+    <footer class="silkscreen">
+      <span>VOICE SYNTHESIS · NO SAMPLES</span>
+      <span>SPACE=PLAY · CLICK CELLS · SLOTS SAVE AUTOMATICALLY</span>
+    </footer>
+  </section>
+</main>
+<script type="module" src="src/ui.js"></script>
+</body>
+</html>
