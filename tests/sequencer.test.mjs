@@ -65,3 +65,12 @@ test("play/stop toggles playing flag and clears timer", async () => {
   seq.toggle();
   assert.equal(seq.playing, false);
 });
+
+// ensure intervals are cleared even if an assertion fails mid-play
+test("stop is idempotent after play", async () => {
+  const seq = createSequencer({ audio: fakeAudio() });
+  await seq.play();
+  seq.stop();
+  seq.stop();
+  assert.equal(seq.playing, false);
+});
