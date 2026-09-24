@@ -10,6 +10,20 @@ import {
 } from "./patterns.js";
 
 const TRACK_NAMES = ["KICK", "SNARE", "HAT", "CLAP"];
+const VOICE_NAMES = ["kick", "snare", "hat", "clap"];
+const lcdTrack = document.createElement("span");
+
+function audition(track) {
+  audio.resume();
+  audio.voices[VOICE_NAMES[track]](audio.ctx.currentTime + 0.01, 1);
+}
+
+function toggleStep(track, step) {
+  const on = toggleCell(patterns, activeSlot, track, step);
+  refreshGrid();
+  if (on) audition(track);
+  return on;
+}
 
 const audio = createAudio();
 const patterns = loadPatterns();
@@ -21,6 +35,7 @@ const lcdTempo = $("lcd-tempo");
 const lcdSwing = $("lcd-swing");
 const lcdPattern = $("lcd-pattern");
 const lcdSteps = $("lcd-steps");
+document.querySelector(".lcd-row").appendChild(lcdTrack);
 const tracksEl = $("tracks");
 const btnPlay = $("btn-play");
 const btnStop = $("btn-stop");
@@ -68,6 +83,7 @@ function updateLcd() {
   lcdTempo.textContent = `${seq.bpm.toFixed(1)} BPM`;
   lcdSwing.textContent = `SWY ${seq.swing}%`;
   lcdPattern.textContent = `PTN ${activeSlot}`;
+  lcdTrack.textContent = `TRK ${TRACK_NAMES[seq.selectedTrack]}`;
 }
 
 // --- grid ---
@@ -104,17 +120,9 @@ function buildGrid() {
         patterns[activeSlot][t][s] ? "true" : "false"
       );
       cell.addEventListener("click", () => {
-        const on = toggleCell(patterns, activeSlot, t, s);
-        cell.classList.toggle("on", on);
-        cell.setAttribute("aria-pressed", on ? "true" : "false");
         seq.setSelectedTrack(t);
         refreshTrackSel();
-        // one-shot audition
-        if (on) {
-          audio.resume();
-          const names = ["kick", "snare", "hat", "clap"];
-          audio.voices[names[t]](audio.ctx.currentTime + 0.01, 1);
-        }
+        toggleStep(t, s);
       });
       steps.appendChild(cell);
     }
@@ -140,6 +148,7 @@ function refreshTrackSel() {
   tracksEl.querySelectorAll(".track-name").forEach((el, i) => {
     el.classList.toggle("is-sel", i === seq.selectedTrack);
   });
+  updateLcd();
 }
 
 function paintPlayhead(step) {
@@ -187,14 +196,18 @@ function refreshSlots() {
   });
 }
 
-slotsEl.addEventListener("click", (e) => {
-  const btn = e.target.closest(".btn-slot");
-  if (!btn) return;
-  activeSlot = btn.dataset.slot;
+function switchSlot(slot) {
+  activeSlot = slot;
   seq.setPattern(patterns[activeSlot]);
   refreshSlots();
   refreshGrid();
   updateLcd();
+}
+
+slotsEl.addEventListener("click", (e) => {
+  const btn = e.target.closest(".btn-slot");
+  if (!btn) return;
+  switchSlot(btn.dataset.slot);
 });
 
 btnClear.addEventListener("click", () => {
@@ -210,8 +223,28 @@ btnCopy.addEventListener("click", () => {
 });
 
 // --- keyboard ---
+let lastKey = "";
+let lastKeyAt = 0;
+
+function stepKeyToIndex(key) {
+  const row1 = "asdfghjk";
+  const row2 = "zxcvbnm,";
+  const k = key.toLowerCase();
+  const a = row1.indexOf(k);
+  if (a >= 0) return a;
+  const b = row2.indexOf(k);
+  return b >= 0 ? b + 8 : -1;
+}
+
 window.addEventListener("keydown", (e) => {
   if (e.target.matches("input, textarea")) return;
+  if (e.repeat) return;
+
+  // cheap key-repeat guard for rapid same-key mashing
+  const now = performance.now();
+  if (e.key === lastKey && now - lastKeyAt < 40) return;
+  lastKey = e.key;
+  lastKeyAt = now;
 
   if (e.code === "Space") {
     e.preventDefault();
@@ -220,67 +253,47 @@ window.addEventListener("keydown", (e) => {
     return;
   }
   if (e.key === "ArrowLeft") {
+    e.preventDefault();
     applyTempo(seq.bpm - 1);
     return;
   }
   if (e.key === "ArrowRight") {
+    e.preventDefault();
     applyTempo(seq.bpm + 1);
     return;
   }
   if (e.key === "ArrowUp") {
+    e.preventDefault();
     applySwing(seq.swing + 5);
     return;
   }
   if (e.key === "ArrowDown") {
+    e.preventDefault();
     applySwing(seq.swing - 5);
     return;
   }
 
-  // track select 1–4
   if (["1", "2", "3", "4"].includes(e.key)) {
-    const t = +e.key - 1;
-    seq.setSelectedTrack(t);
+    seq.setSelectedTrack(+e.key - 1);
     refreshTrackSel();
     return;
   }
 
-  // pattern slots via Q W E R
   const slotKey = { q: "A", w: "B", e: "C", r: "D" }[e.key.toLowerCase()];
   if (slotKey) {
-    activeSlot = slotKey;
-    seq.setPattern(patterns[activeSlot]);
-    refreshSlots();
-    refreshGrid();
-    updateLcd();
+    switchSlot(slotKey);
     return;
   }
 
-  // toggle steps for selected track: top row ASDFGHJK (8) then ZXCVBNM, comma (7+)
-  // Simpler: keys a s d f g h j k for steps 0–7, z x c v b n m , for 8–15
-  const row1 = "asdfghjk";
-  const row2 = "zxcvbnm,";
-  let step = row1.indexOf(e.key.toLowerCase());
-  if (step >= 0) {
+  // REC overdub: while playing with REC armed, step keys stamp the
+  // playhead step on the selected track instead of a fixed index.
+  const stepIdx = stepKeyToIndex(e.key);
+  if (stepIdx >= 0) {
     const t = seq.selectedTrack;
-    const on = toggleCell(patterns, activeSlot, t, step);
-    refreshGrid();
-    if (on) {
-      audio.resume();
-      const names = ["kick", "snare", "hat", "clap"];
-      audio.voices[names[t]](audio.ctx.currentTime + 0.01, 1);
-    }
-    return;
-  }
-  step = row2.indexOf(e.key.toLowerCase());
-  if (step >= 0) {
-    step += 8;
-    const t = seq.selectedTrack;
-    const on = toggleCell(patterns, activeSlot, t, step);
-    refreshGrid();
-    if (on) {
-      audio.resume();
-      const names = ["kick", "snare", "hat", "clap"];
-      audio.voices[names[t]](audio.ctx.currentTime + 0.01, 1);
+    if (seq.rec && seq.playing) {
+      toggleStep(t, seq.currentStep);
+    } else {
+      toggleStep(t, stepIdx);
     }
   }
 });
