@@ -46,7 +46,7 @@ Then open the printed URL. No build step.
 ## Tests
 
 ```bash
-node --test tests/
+node --test tests/*.test.mjs
 ```
 
 ## Shortcuts
