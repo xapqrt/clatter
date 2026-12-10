@@ -15,6 +15,7 @@ export function createSequencer({ audio, onStep, onState }) {
   let pattern = null;
   let rec = false;
   let selectedTrack = 0;
+  let runId = 0; // bumped on play/stop so late onStep callbacks die quietly
 
   function secondsPerStep() {
     return 60 / bpm / 4;
@@ -31,6 +32,7 @@ export function createSequencer({ audio, onStep, onState }) {
 
   function scheduleStep(step, time) {
     if (!pattern) return;
+    const run = runId;
     for (let tr = 0; tr < pattern.length; tr++) {
       if (pattern[tr][step]) {
         const name = ["kick", "snare", "hat", "clap"][tr];
@@ -38,7 +40,9 @@ export function createSequencer({ audio, onStep, onState }) {
       }
     }
     const delay = Math.max(0, (time - audio.ctx.currentTime) * 1000);
-    setTimeout(() => onStep?.(step), delay);
+    setTimeout(() => {
+      if (run === runId) onStep?.(step);
+    }, delay);
   }
 
   function tick() {
@@ -53,6 +57,7 @@ export function createSequencer({ audio, onStep, onState }) {
   async function play() {
     if (playing) return;
     await audio.resume();
+    runId++;
     playing = true;
     currentStep = 0;
     nextNoteTime = audio.ctx.currentTime + 0.06;
@@ -62,6 +67,7 @@ export function createSequencer({ audio, onStep, onState }) {
   }
 
   function stop() {
+    runId++;
     playing = false;
     if (timer) clearInterval(timer);
     timer = null;

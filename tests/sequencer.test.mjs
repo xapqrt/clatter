@@ -77,3 +77,47 @@ test("stop is idempotent after play", async () => {
   seq.stop();
   assert.equal(seq.playing, false);
 });
+
+// Steps scheduled before stop must not paint the playhead after stop.
+test("onStep callbacks scheduled before stop never fire after it", async () => {
+  const seq = createSequencer({ audio: fakeAudio(), onStep: (s) => steps.push(s) });
+  const steps = [];
+  const realSetTimeout = globalThis.setTimeout;
+  const pending = [];
+  globalThis.setTimeout = (fn) => {
+    pending.push(fn);
+    return pending.length;
+  };
+  try {
+    await seq.play();   // tick() queues onStep callbacks ~100ms ahead
+    seq.stop();         // runId bumps; pre-stop callbacks must die
+    while (pending.length) pending.shift()();
+    // stop itself emits the one -1 clear; nothing scheduled before it may fire
+    assert.deepEqual(steps, [-1]);
+  } finally {
+    globalThis.setTimeout = realSetTimeout;
+  }
+});
+
+// ...and while still playing they do fire, in step order.
+test("onStep callbacks still fire while playing", async () => {
+  const steps = [];
+  const seq = createSequencer({ audio: fakeAudio(), onStep: (s) => steps.push(s) });
+  const realSetTimeout = globalThis.setTimeout;
+  const pending = [];
+  globalThis.setTimeout = (fn) => {
+    pending.push(fn);
+    return pending.length;
+  };
+  try {
+    await seq.play();
+    const queued = pending.length;
+    while (pending.length) pending.shift()();
+    assert.deepEqual(steps, Array.from({ length: queued }, (_, i) => i));
+    seq.stop();
+    while (pending.length) pending.shift()();
+    assert.equal(steps[steps.length - 1], -1);
+  } finally {
+    globalThis.setTimeout = realSetTimeout;
+  }
+});

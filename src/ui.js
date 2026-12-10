@@ -53,8 +53,8 @@ const seq = createSequencer({
   audio,
   onStep(step) {
     paintPlayhead(step);
+    lcdSteps.querySelectorAll(".now").forEach((el) => el.classList.remove("now"));
     if (step >= 0) {
-      lcdSteps.querySelectorAll(".now").forEach((el) => el.classList.remove("now"));
       const cell = lcdSteps.children[step];
       if (cell) cell.classList.add("now");
     }
