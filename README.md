@@ -4,6 +4,8 @@ A 16-step drum machine that lives in the browser. Four synthesized voices,
 pattern storage, swing, and a little beige plastic chassis that pretends it
 came in a blister pack in 1997.
 
+![CLATTER running](demo.gif)
+
 ## Why it looks like this
 
 Deliberately not a dark neon “AI music tool.” The reference is cheap
